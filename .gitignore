@@ -1,0 +1,11 @@
+node_modules/
+dist/
+*.log
+.DS_Store
+
+# Kept locally, intentionally not published to GitHub
+AUDIT_REPORT.md
+AUDIT_REPORT_ESTIMATOR.md
+legacy/
+README.md
+

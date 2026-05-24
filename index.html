@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description"
+    content="Retention Estimator — literature-grounded estimate of how much knowledge a daily habit of short-form video, single-genre video, or reading leaves you with over time." />
+  <title>Retention Estimator — daily habit: short video vs single-genre video vs reading</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <style>
+    :root{
+      --bg:#0f172a; --panel:#15213b; --panel2:#1e293b; --wall:#334155;
+      --text:#f1f5f9; --muted:#94a3b8; --faint:#64748b;
+      --short:#f87171; --single:#60a5fa; --reading:#4ade80; --accent:#818cf8;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;font-family:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+      background:var(--bg);color:var(--text);line-height:1.45}
+    header{padding:16px 24px;border-bottom:1px solid var(--wall);display:flex;
+      align-items:baseline;gap:14px;flex-wrap:wrap}
+    header h1{font-size:18px;margin:0}
+    header .sub{color:var(--muted);font-size:12px;max-width:760px}
+    header .legacy{margin-left:auto;font-size:11px}
+    main{padding:18px 24px;max-width:1180px;margin:0 auto;
+      display:grid;grid-template-columns:1.5fr 1fr;gap:18px}
+    .panel{background:var(--panel);border:1px solid var(--wall);border-radius:10px;padding:16px}
+    .panel h2{font-size:13px;margin:0 0 12px;letter-spacing:.02em}
+    .full{grid-column:1 / -1}
+    .bar{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+    button.ctl{background:var(--accent);color:#0b1220;border:none;border-radius:7px;
+      padding:8px 14px;font-family:inherit;font-weight:700;cursor:pointer;font-size:13px}
+    button.ctl.sec{background:var(--panel2);color:var(--text);border:1px solid var(--wall);font-weight:600}
+    button.ctl:active{transform:translateY(1px)}
+    label.lab{font-size:11px;color:var(--muted);display:flex;flex-direction:column;gap:3px}
+    select,input[type=range]{accent-color:var(--accent)}
+    select{background:var(--panel2);color:var(--text);border:1px solid var(--wall);
+      border-radius:6px;padding:5px 8px;font-family:inherit}
+    .clock{font-size:15px}
+    .clock b{font-size:20px;color:var(--text)}
+    .phase{font-size:11px;color:var(--accent);text-transform:uppercase;letter-spacing:.1em}
+    .progress{height:5px;background:var(--panel2);border-radius:3px;overflow:hidden;margin:10px 0}
+    .progress > div{height:100%;width:0;background:var(--accent);transition:width .08s linear}
+    #tanksCanvas{width:100%;height:250px;display:block}
+    .caption{font-size:11px;color:var(--faint);margin-top:4px}
+    .chartwrap{position:relative;height:260px;margin-top:8px}
+    table{width:100%;border-collapse:collapse;font-size:12px}
+    td,th{padding:6px 8px;border-bottom:1px solid var(--panel2);text-align:left;vertical-align:top}
+    th{color:var(--faint);font-weight:600}
+    .verdict-ok{color:var(--reading)} .verdict-warn{color:#facc15}
+    .note{font-size:11px;color:var(--muted);margin-top:10px}
+    .badge{display:inline-block;font-size:10px;padding:1px 6px;border-radius:4px;
+      background:var(--panel2);color:var(--muted)}
+    .badge.empirical{color:var(--reading)} .badge.prior{color:#facc15} .badge.derived{color:var(--single)}
+    code{background:var(--panel2);padding:1px 5px;border-radius:4px;font-size:11px}
+    .live{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;margin-top:6px}
+    .live span{font-weight:700}
+    a{color:var(--accent)}
+  </style>
+</head>
+<body>
+  <header>
+    <h1>🧠 Retention Estimator</h1>
+    <span class="sub">A daily habit, run over time. Press ▶ to watch each day add knowledge while forgetting and interference erode it. Tanks: <b style="color:var(--reading)">filled = retained</b>, outline = consumed.</span>
+    <span class="legacy"><a href="./legacy/index.legacy.html">legacy simulator (illustrative, unvalidated) →</a></span>
+  </header>
+
+  <main>
+    <section class="panel full">
+      <div class="bar">
+        <button id="play" class="ctl">▶ Play</button>
+        <button id="reset" class="ctl sec">↺ Reset</button>
+        <button id="gaugeToggle" class="ctl sec" title="Switch tanks between retained idea-units and % of consumed kept">Show % kept</button>
+        <label class="lab">Duration
+          <select id="duration"></select>
+        </label>
+        <label class="lab">Daily use
+          <select id="hours"></select>
+        </label>
+        <label class="lab">Age group
+          <select id="age"><option value="adult" selected>Adult (18+)</option>
+            <option value="teen">Teen (13–17)</option>
+            <option value="child">Child (8–12)</option></select>
+        </label>
+        <label class="lab">Speed
+          <select id="speed"><option value="slow">Slow</option>
+            <option value="normal" selected>Normal</option>
+            <option value="fast">Fast</option></select>
+        </label>
+        <label class="lab">Interference κ <span id="kappaVal" class="sub">0.80</span>
+          <input id="kappa" type="range" min="0.5" max="1.2" step="0.05" value="0.8" />
+        </label>
+        <label class="lab" style="flex-direction:row;align-items:center;gap:6px;margin-top:14px">
+          <input id="bands" type="checkbox" /> 5–95% band
+        </label>
+        <div style="margin-left:auto;text-align:right">
+          <div class="phase" id="phase">idle</div>
+          <div class="clock">habit elapsed: <b id="clock">—</b></div>
+        </div>
+      </div>
+      <div class="progress"><div id="progressBar"></div></div>
+      <canvas id="tanksCanvas"></canvas>
+      <div class="caption" id="tankCaption">Heights share one scale (max retained). A ↑ over a tank means consumption ran off the top of the chart — you saw far more than you kept.</div>
+      <div class="live" id="live"></div>
+      <div class="note" id="ageCaveat" style="display:none;color:#facc15"></div>
+    </section>
+
+    <section class="panel">
+      <h2>Retained knowledge (idea-units) as the habit runs</h2>
+      <div class="chartwrap"><canvas id="lineChart"></canvas></div>
+    </section>
+
+    <section class="panel">
+      <h2>Robustness — does the ordering survive the parameter ranges?</h2>
+      <table id="robust"></table>
+      <div class="note" id="pointEst"></div>
+      <div class="note" style="color:var(--faint)"><b>“Ordering stable in”</b> = share of random parameter draws that keep the ordering — how insensitive it is to the <i>magnitudes</i> of the assumptions, <b>not</b> evidence the assumptions are true. Short video is <i>defined</i> as the highest-switching modality (switch-rate prior 40–130/hr vs ≤12/hr for the others), so its last-place finish is largely structural. <b>This tool encodes the hypothesis; it does not test it.</b></div>
+    </section>
+
+    <section class="panel full">
+      <h2>How much of the gap is the (unmeasured) interference prior?</h2>
+      <table id="sens"></table>
+      <div class="note">The right column sets <code>interference_decay = 0</code>, removing the retroactive-interference term — a swept <b>prior</b>, not a measured value — and leaving only the literature-anchored encoding penalty (Wei 2026) plus power-law forgetting. The difference between the columns is how much of short video's long-horizon collapse is driven by the <i>prior</i> rather than by the <i>measured</i> effect. Treat the full-model long-horizon numbers accordingly.</div>
+    </section>
+
+    <section class="panel full">
+      <h2>Parameter ledger &amp; honesty notes</h2>
+      <table id="ledger"></table>
+      <div class="note" id="litNotes"></div>
+    </section>
+  </main>
+
+  <script type="module" src="./estimator/view.mjs"></script>
+</body>
+</html>

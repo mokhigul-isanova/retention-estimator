@@ -1,0 +1,93 @@
+# Retention Estimator (daily-habit model)
+
+A small, transparent estimator of how much **knowledge a daily media habit leaves you
+with over time**, for three modalities — short-form video, single-genre (normal-length)
+video, and reading — grounded in the forgetting-curve, encoding, and interference
+literature.
+
+Decoupled from the legacy p5/Chart.js engine (see `../AUDIT_REPORT.md`).
+
+## Estimand & basis
+
+- **Estimand:** `retained_stock(t)` = idea-units from a **daily habit** (h hours/day) still
+  retrievable after the habit has run for a chosen duration. Reported alongside the
+  **kept fraction** = retained / consumed.
+- **Inputs:** duration (1 month / 6 months / 1 year / 5 years), daily use (0.5–3 h/day),
+  age group (adult / teen / child).
+- **One shared formula** for all modalities; they differ only through sourced parameters.
+
+```
+f_interference = 1 / (1 + kappa * switch_rate / switch_ref)        # encoding loss from switching
+dailyEncoded   = hours_per_day * ideas_per_hour * clamp(eta0 * f_interference, 0, 1)
+iotaLoad       = interference_decay * switch_rate * hours_per_day / switch_ref
+cohort_retention(age) = max( (1+beta*age)^(-b/beta) * exp(-iotaLoad*age),   # power-law + retroactive interference
+                             floor * smoothstep(age / t_consolidate) )      # Bahrick permastore
+retained_stock(t) = sum_over_days  dailyEncoded*dt * cohort_retention(t - day)
+```
+
+Each day deposits new idea-units; every past day's deposit decays by power-law forgetting
+**plus retroactive interference** that grows with the habit's daily switching load. This
+makes two honest things happen:
+1. high-volume short video **cannot "volume-compensate"** its way to a high stock, and
+2. **heavier daily use lowers the kept fraction** (Underwood 1957; Uncapher & Wagner 2018).
+
+## What the literature established (and the corrections it forced)
+
+1. **"95% video vs 10% reading" is a debunked myth** (Treichler / Dale's Cone). Not used.
+2. **Modality is ~neutral** (video ≈ reading for matched content; MIT MITILI 81.3% vs
+   82.5%, n.s.). Reading and single-genre video are modelled as roughly equal.
+3. **Short-video harm = fragmentation / rapid switching**, calibrated to a direct experiment:
+   **Wei et al. (2026, *npj Science of Learning*, N=57)** — continuous 10-min video vs seven
+   short clips of the *same content/duration* → **66% vs 43%** recall (~35% loss from
+   fragmentation alone) → fixes `kappa ≈ 0.8`.
+4. **Children** (`age=child`): weaker interference control before ~12 (Hamilton 2022) +
+   smaller WM / slower processing (Cowan 2016) → short video disproportionately worse, but
+   the magnitude is a **labelled prior**.
+
+## Results (`node estimator/run.mjs`, adult, 1 h/day)
+
+| Horizon | short video | single-genre | reading |
+|---|---|---|---|
+| 1 month | 9.6% kept | 42.7% | 46.7% |
+| 1 year  | **1.9%** | 35.4% | 41.5% |
+| 5 years | **0.6%** | 22.1% | 31.8% |
+
+Heavier use is worse (short video 1 yr: 3.4% → 1.9% → 1.1% → 0.8% kept from 0.5→3 h/day).
+Children worse (1 yr @ 2 h/day short video: adult 1.1% → teen 0.9% → child 0.7%) — but the
+age effect is a **labelled prior** (no study directly measures it); read it as a conditional.
+
+## Robustness (`node estimator/sweep.mjs`, 1 yr @ 1 h/day, 4000 draws)
+
+> **"Ordering stable in"** = share of draws that keep the ordering — insensitivity to the
+> *magnitudes* of the assumptions, **not** evidence the assumptions are true. This estimator
+> encodes the hypothesis as parameters; it does not test it.
+
+| Claim | Ordering stable in |
+|---|---|
+| **short video keeps the smallest fraction** | **100%** — but structurally near-inevitable: short video's switch-rate prior (40–130/hr) doesn't overlap the others' (≤12/hr) |
+| short video has the lowest retained stock | 94% — despite its highest modelled throughput (conservative direction) |
+| reading > single-genre (stock) | 81% — throughput-driven, **not** claimed |
+
+## Run
+
+```bash
+npm run dev                      # serves the repo; open http://localhost:3000/
+node estimator/run.mjs           # accumulation table (durations, hours, age)
+node estimator/sweep.mjs         # joint worst-case + Monte-Carlo robustness
+```
+
+The app animates the habit: press ▶ to watch each tank fill with **retained** idea-units
+while the faint outline tracks **consumed** (a ↑ means consumption ran off the top — you
+saw far more than you kept). Controls: play/pause, reset, **duration**, **daily use**,
+**age**, speed, interference `κ`, and a 5–95% uncertainty band.
+
+## Honest limitations
+
+- "Idea-units" are treated as **fungible**, so absolute *stock* across modalities conflates
+  quality with quantity — the robust, hypothesis-relevant signal is the **kept fraction**
+  and the **ordering**, not the absolute count.
+- `interference_decay`, the per-modality `permastore_floor` (except deep-reading ~0.32 from
+  Bahrick 1984), `eta0`, and the age multipliers are **priors** (swept).
+- The short-video anchor (Wei et al. 2026) is a single study; long-term decay is extrapolated.
+- Within-session fatigue for long daily sessions is not modelled (linear in hours).
+- Every parameter is tagged `empirical` / `derived` / `prior` in `parameters.json`.

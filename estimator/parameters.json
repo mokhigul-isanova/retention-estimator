@@ -1,0 +1,161 @@
+{
+  "_meta": {
+    "estimand": "retained_stock(t) = idea-units from a DAILY HABIT (h hours/day of a modality) still retrievable after the habit has run for a chosen duration. Each day's intake is a cohort that decays by a power-law forgetting curve PLUS retroactive interference proportional to the habit's daily switching load, floored by a Bahrick permastore. Reported alongside the 'kept fraction' = retained / presented.",
+    "basis": "a daily habit: choose hours/day (0.5-3) and total duration (1mo / 6mo / 1yr / 5yr); compare modalities on retained idea-units (stock) over time, and on retained fraction of everything presented.",
+    "formula": "f_interference = 1/(1 + kappa*switch_rate/switch_ref); dailyEncoded = hours_per_day * ideas_per_hour * clamp(eta0*f_interference,0,1); iotaLoad = interference_decay * switch_rate * hours_per_day / switch_ref; cohort_retention(age) = max( (1+beta*age)^(-b/beta) * exp(-iotaLoad*age), floor*smoothstep(age/t_consolidate) ); retained_stock(t) = sum_over_days dailyEncoded*dt * cohort_retention(t-day).",
+    "status_legend": {
+      "empirical": "value (or its direction/magnitude) is supported by a peer-reviewed source",
+      "derived": "computed from empirical inputs via a stated arithmetic step",
+      "prior": "NOT measured by any source; an expert prior / calibrated stand-in. MUST carry a range and be swept"
+    },
+    "literature_notes": [
+      "REJECTED MYTH: 'people retain 10% of what they read vs 95% of what they watch' is fabricated (Treichler 1967 percentages grafted onto Dale's Cone). Not used. See Kinzie/Masters 'The Mythical Retention Chart' (2014); Debunker Club (2015).",
+      "MODALITY ~ NEUTRAL: Controlled comparisons find video and reading produce statistically indistinguishable retention when content is matched (e.g. MIT MITILI reported near-identical scores; Mayer 2009). => reading and single-genre video are modelled as ~equal, NOT reading >> video. (The exact MITILI percentages were not independently verified and are not used as a calibration target.)",
+      "SHORT-VIDEO HARM = RAPID CONTEXT SWITCHING / FRAGMENTATION, not the video medium. DIRECT CONTENT-RECALL ANCHOR: Wei, Liu, Wang, Li & Dong (2026), npj Science of Learning, DOI 10.1038/s41539-025-00399-y, PMID 41519954, N=57: continuous 10-min video vs SEVEN short clips of the SAME content/duration -> 66% vs 43% recall (~35% loss from fragmentation alone). Calibrates kappa ~= 0.8. Corroborated by Chiossi et al. (2023, prospective memory) and media-multitasking deficits (Uncapher & Wagner 2018; Ophir et al. 2009).",
+      "ACCUMULATION MODEL: a daily habit consumes NEW content each day; each day's cohort decays by power-law forgetting PLUS retroactive interference (exp(-iotaLoad*age)) whose load grows with the habit's daily switching (switch_rate*hours/day), floored by a Bahrick (1984) permastore. The interference term (a) stops high-volume short video from 'volume-compensating' to a high stock and (b) makes heavier daily use lower the kept fraction. The interference rate and the per-modality permastore floors (except deep-reading ~0.32, Bahrick 1984) are PRIORS, swept. Within-session fatigue for long daily sessions is NOT modelled (linear in hours) -- a known simplification. NOTE: 'idea-units' are treated as fungible, so absolute STOCK across modalities conflates quality with quantity; the robust, hypothesis-relevant signal is the KEPT FRACTION and the ordering, not the absolute count.",
+      "CONSEQUENCE FOR THE HYPOTHESIS: evidence supports 'fragmented short-form video impairs memory' and 'short video retains far less than reading or single-genre video'. It does NOT support 'reading > single-genre video' (near-tie). Children: weaker interference control (matures ~age 12, Hamilton 2022) makes high-switching short video disproportionately worse for them, but the magnitude is a labelled prior."
+    ]
+  },
+
+  "global": {
+    "beta": {
+      "value": 1.5,
+      "status": "empirical",
+      "source": "Murre & Dros (2015) PLoS ONE 10(7):e0120644 -- time-scale in power-law (1+beta*t)^(-b/beta) fit to the replicated Ebbinghaus curve.",
+      "note": "Power-law form (Wixted & Ebbesen 1991) avoids the t=0 singularity of a*t^-b."
+    },
+    "kappa": {
+      "value": 0.8,
+      "range": [0.5, 1.2],
+      "status": "empirical",
+      "source": "CALIBRATED to Wei et al. (2026) npj Science of Learning, N=57: fragmented (7 clips/10min, ~40 switches/hr) vs continuous recall ratio = 43%/66% = 0.65. Solving 0.65 = 1/(1 + kappa*40/60) gives kappa ~= 0.8.",
+      "note": "Shared across modalities; modalities differ only via switch_rate_per_hr. Range reflects single-study basis."
+    },
+    "switch_ref_per_hr": {
+      "value": 60,
+      "status": "prior",
+      "source": "Normalisation only (~one switch/minute = 1 unit). Varying it is equivalent to varying kappa."
+    },
+    "interference_decay": {
+      "value": 0.01,
+      "range": [0.005, 0.02],
+      "unit": "per (daily-switch-unit * day)",
+      "status": "prior",
+      "source": "Retroactive-interference rate: ongoing daily intake erodes older traces, with load = switch_rate * hours_per_day / switch_ref. This (a) keeps high-volume short video from 'volume-compensating' its way to a high stock, and (b) makes heavier daily use lower the kept fraction (Underwood 1957 retroactive interference; Uncapher & Wagner 2018 heavy-multitasker memory deficits). Direction grounded; magnitude is a PRIOR, swept. Replaces the earlier absolute capacity cap, which artefactually compressed modality differences."
+    },
+    "permastore": {
+      "_note": "Bahrick (1984): a stable residue ('permastore') survives indefinitely after ~4 years of consolidation. Per-modality floor is in each modality block (permastore_floor).",
+      "t_consolidate_years": {
+        "value": 4,
+        "status": "empirical",
+        "source": "Bahrick (1984) J. Exp. Psychol. General -- permastore plateau onset ~4 years."
+      }
+    }
+  },
+
+  "habit": {
+    "_comment": "User-controlled habit parameters (UI dropdowns). Behavioural, not memory-science.",
+    "duration_days_options": [30, 180, 365, 1825],
+    "duration_labels": ["1 month", "6 months", "1 year", "5 years"],
+    "hours_per_day_options": [0.5, 1, 2, 3],
+    "default_duration_days": 365,
+    "default_hours_per_day": 1
+  },
+
+  "modalities": {
+    "short_video": {
+      "label": "Short-form video (TikTok/Reels/Shorts), mixed topics, rapid switching",
+      "eta0": {
+        "value": 0.35, "range": [0.25, 0.55], "status": "prior",
+        "source": "No source measures short-video CONTENT retention. Range overlaps reading on purpose -- the deficit comes from the switching mechanism, not a hard-coded low ceiling."
+      },
+      "b": {
+        "value": 0.16, "range": [0.10, 0.20], "status": "derived",
+        "source": "Extrapolated above Murre & Dros (2015) shallow exponent (~0.13) for fragmented low-rehearsal content."
+      },
+      "switch_rate_per_hr": {
+        "value": 90, "range": [40, 130], "status": "empirical",
+        "source": "~80-120 distinct clips/active hour, most a new topic (platform behavioural stats; Wei et al. 2026 identifies rapid switching as the harmful ingredient)."
+      },
+      "ideas_per_hour": {
+        "value": 120, "range": [60, 200], "status": "derived",
+        "source": "~1 idea-unit per clip x clips/hour. LOAD-BEARING in the accumulation model (daily intake volume)."
+      },
+      "permastore_floor": {
+        "value": 0.02, "range": [0.0, 0.06], "status": "prior",
+        "source": "Near-zero indefinite residue for fragmented shallow content (extrapolated below Bahrick shallow conditions)."
+      }
+    },
+
+    "single_genre_video": {
+      "label": "One normal-length video on a single topic (documentary / lecture / one film)",
+      "eta0": {
+        "value": 0.50, "range": [0.35, 0.65], "status": "empirical",
+        "source": "Set ~equal to reading: controlled comparisons find video ~ reading for matched content (MIT MITILI reported near-identical scores, n.s.; Mayer 2009). Modality-neutrality is the well-supported direction; the exact MITILI percentages could not be independently verified and are NOT used as a calibration target."
+      },
+      "b": {
+        "value": 0.05, "range": [0.03, 0.08], "status": "empirical",
+        "source": "Murre & Dros (2015) meaningful-material decay; single coherent topic (Bartlett 1932 schema)."
+      },
+      "switch_rate_per_hr": {
+        "value": 4, "range": [1, 12], "status": "prior",
+        "source": "Single coherent topic -> few effective topic switches/hr."
+      },
+      "ideas_per_hour": {
+        "value": 30, "range": [15, 60], "status": "derived",
+        "source": "Pacing of distinct ideas in expository/narrative video. LOAD-BEARING in the accumulation model."
+      },
+      "permastore_floor": {
+        "value": 0.12, "range": [0.05, 0.2], "status": "prior",
+        "source": "Moderate indefinite residue for coherent meaningful video (between shallow and deep; extrapolated from Bahrick 1984)."
+      }
+    },
+
+    "reading": {
+      "label": "Reading (book / long-form text), self-paced, single coherent topic",
+      "eta0": {
+        "value": 0.52, "range": [0.35, 0.68], "status": "empirical",
+        "source": "Craik & Lockhart (1972) deep/active processing; set ~equal to single-genre video (modality neutrality)."
+      },
+      "b": {
+        "value": 0.04, "range": [0.02, 0.07], "status": "empirical",
+        "source": "Murre & Dros (2015) deep condition; Bahrick (1984) permastore (deep material decays slowest)."
+      },
+      "switch_rate_per_hr": {
+        "value": 2, "range": [0, 8], "status": "prior",
+        "source": "One coherent text -> minimal topic switching."
+      },
+      "ideas_per_hour": {
+        "value": 48, "range": [25, 80], "status": "derived",
+        "source": "238 WPM non-fiction (Brysbaert 2019, J. Mem. Lang. 109; verified) x 60 min / ~300 words per idea-unit (a developed point, not every sentence) ~= 48. LOAD-BEARING for STOCK only; cancels in the kept-fraction metric."
+      },
+      "permastore_floor": {
+        "value": 0.32, "range": [0.2, 0.4], "status": "empirical",
+        "source": "Bahrick (1984): ~32% of deeply-learned material survives indefinitely (high-proficiency permastore)."
+      }
+    }
+  },
+
+  "age_groups": {
+    "_status": "prior",
+    "_note": "DIRECTION grounded, MAGNITUDE assumed. Younger children have weaker interference control (matures ~age 12: Hamilton 2022 WIREs; developmental proactive-interference literature), smaller working-memory capacity and slower processing (Cowan 2016). Because the penalty is 1/(1+kappa*switches), a higher child kappa_mult bites hardest under HIGH switching (short video) -- so the 'especially harmful for kids' interaction is emergent, not hard-coded. CAVEAT: no study directly measures a larger short-video CONTENT-retention deficit in children, and some report dual/positive effects. Treat as a labelled prior.",
+    "adult": {
+      "label": "Adult (18+)",
+      "kappa_mult": { "value": 1.0, "status": "derived", "source": "reference group" },
+      "eta0_mult":  { "value": 1.0, "status": "derived", "source": "reference group" },
+      "b_mult":     { "value": 1.0, "status": "derived", "source": "reference group" }
+    },
+    "teen": {
+      "label": "Teen (13-17)",
+      "kappa_mult": { "value": 1.15, "range": [1.0, 1.4], "status": "prior", "source": "Interference control still maturing (Hamilton 2022); near-adult WM." },
+      "eta0_mult":  { "value": 0.93, "range": [0.85, 1.0], "status": "prior", "source": "Near-adult encoding/processing speed (Kail)." },
+      "b_mult":     { "value": 1.08, "range": [1.0, 1.2], "status": "prior", "source": "Slightly faster forgetting; sleep variability." }
+    },
+    "child": {
+      "label": "Child (8-12)",
+      "kappa_mult": { "value": 1.4, "range": [1.1, 1.8], "status": "prior", "source": "Weak interference control before ~age 12 (Hamilton 2022) -> higher interference sensitivity; amplified under heavy switching." },
+      "eta0_mult":  { "value": 0.85, "range": [0.7, 0.95], "status": "prior", "source": "Smaller WM capacity and slower processing (Cowan 2016; Kail)." },
+      "b_mult":     { "value": 1.2, "range": [1.05, 1.4], "status": "prior", "source": "Faster forgetting of episodic detail; less mature consolidation." }
+    }
+  }
+}
