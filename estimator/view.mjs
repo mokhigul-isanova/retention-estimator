@@ -296,7 +296,7 @@ function buildRobust(mc) {
     const r = SERIES[k].retained[L], p = SERIES[k].presented[L];
     return `${k.replace(/_/g, " ")}: ${fmtNum(r)} kept (${(100 * r / p).toFixed(1)}%)`;
   }).join(" · ");
-  el("pointEst").innerHTML = `End of ${fmtDays(dur)} @ ${hrs} h/day, <b>${PARAMS.age_groups[AGE].label}</b> — ${pe}. <span class="sub">(${mc.N.toLocaleString()} draws)</span>`;
+  el("pointEst").innerHTML = `End of ${fmtDays(dur)} @ ${hrs} h/day, <b>${PARAMS.age_groups[AGE].label}</b> — ${pe}. <span class="sub">(${mc.N.toLocaleString()} draws; interactive estimate at coarse resolution — canonical converged figures (n=${val(PARAMS.global.n_steps)}) are from <code>node estimator/run.mjs</code>)</span>`;
 }
 function ledgerRow(label, f) {
   const rng = f.range ? ` <span class="sub">[${f.range[0]}–${f.range[1]}]</span>` : "";
@@ -341,22 +341,24 @@ function setAgeCaveat() {
 function buildSensitivity() {
   const age = ageMults(), dur = num("duration"), hrs = num("hours");
   const base = gWithKappa();
-  const zero = { ...base, interference_decay: { value: 0 } };
+  const noInterf = { ...base, interference_decay: { value: 0 } };
+  const keptEnd = (m, g) => { const a = accumulate(m, g, hrs, dur, age, 80); const L = a.retained.length - 1; return 100 * a.retained[L] / a.presented[L]; };
   const rows = ORDER.map((k) => {
     const m = PARAMS.modalities[k];
-    const aF = accumulate(m, base, hrs, dur, age, 80);
-    const aZ = accumulate(m, zero, hrs, dur, age, 80);
-    const Lf = aF.retained.length - 1, Lz = aZ.retained.length - 1;
+    const mNoFloor = { ...m, permastore_floor: { value: 0 } };   // floor prior OFF
     return {
       k, label: m.label.split("(")[0].trim(),
-      full: 100 * aF.retained[Lf] / aF.presented[Lf],
-      zero: 100 * aZ.retained[Lz] / aZ.presented[Lz],
+      full:      keptEnd(m, base),
+      noInterf:  keptEnd(m, noInterf),
+      noFloor:   keptEnd(mNoFloor, base),
+      noBoth:    keptEnd(mNoFloor, noInterf),
     };
   });
   el("sens").innerHTML =
-    `<tr><th>modality</th><th>kept % — full model</th><th>kept % — interference prior OFF</th></tr>` +
+    `<tr><th>modality</th><th>full model</th><th>interference prior OFF</th><th>permastore-floor prior OFF</th><th>both priors OFF</th></tr>` +
     rows.map((r) => `<tr><td style="color:${COLORS[r.k]}">${r.label}</td>` +
-      `<td>${r.full.toFixed(1)}%</td><td>${r.zero.toFixed(1)}%</td></tr>`).join("");
+      `<td>${r.full.toFixed(1)}%</td><td>${r.noInterf.toFixed(1)}%</td>` +
+      `<td>${r.noFloor.toFixed(1)}%</td><td>${r.noBoth.toFixed(1)}%</td></tr>`).join("");
 }
 
 // ── animation loop ────────────────────────────────────────────────────────--

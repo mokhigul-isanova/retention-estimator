@@ -45,45 +45,59 @@ export function encodedFraction(eta0, switchRate, kappa, switchRef) {
 
 /**
  * Power-law retention of a single cohort, floored by the Bahrick permastore.
+ *
+ * The floor is a FLAT asymptote (`max(decay, floor)`), so retention is monotone
+ * non-increasing: a trace decays toward the permastore floor and stays there. An
+ * earlier version ramped the floor in via a smoothstep over ~4 yr (Bahrick's
+ * consolidation onset); but combined with the retroactive-interference term that
+ * can drive a trace BELOW the floor, the rising ramp made already-forgotten traces
+ * spontaneously "recover" (non-monotone, psychologically indefensible). A permastore
+ * is a floor traces don't fall below — not a mechanism that resurrects dead traces —
+ * so the asymptotic-floor form is used. (`t_consolidate_years` is retained in
+ * parameters.json as the documented consolidation horizon but no longer ramps.)
+ *
  * @param {number} ageDays   age of the cohort (days)
  * @param {number} b         decay exponent
  * @param {number} beta      time-scale
  * @param {number} floor     asymptotic permastore fraction in [0,1]
- * @param {number} tConsolDays  days to reach the permastore plateau (~4 yr)
+ * @param {number} iotaLoad  retroactive-interference rate (per day); 0 disables it
  * @returns {number} retained fraction in [0,1]
  */
-export function retentionWithFloor(ageDays, b, beta, floor, tConsolDays, iotaLoad = 0) {
+export function retentionWithFloor(ageDays, b, beta, floor, iotaLoad = 0) {
   const pl0 = ageDays <= 0 ? 1 : Math.pow(1 + beta * ageDays, -(b / beta));
   // retroactive interference: ongoing daily switching erodes older traces
   const pl = iotaLoad > 0 ? pl0 * Math.exp(-iotaLoad * ageDays) : pl0;
   if (!floor || floor <= 0) return pl;
-  const x = Math.max(0, Math.min(1, ageDays / tConsolDays));
-  const ramp = x * x * (3 - 2 * x);          // smoothstep
-  return Math.max(pl, floor * ramp);
+  return Math.max(pl, floor);                // flat asymptotic permastore (monotone)
 }
 
 /**
  * Simulate a daily habit and return the retained-knowledge stock over time.
  *
- * Each day deposits `dailyEncoded * (1 - stock/capacity)` idea-units (interference
- * saturation); each deposit then decays by retentionWithFloor(). The returned
- * `retained[i]` is the stock held at `times[i]`, `presented[i]` is cumulative
- * idea-units ever shown.
+ * Each step deposits `dailyEncoded * dt` idea-units (intake is linear in volume —
+ * there is NO capacity cap; the earlier absolute capacity term was removed because
+ * it artefactually compressed modality differences, and its job is now done by the
+ * retroactive-interference term inside retentionWithFloor()). Every past deposit then
+ * decays by retentionWithFloor() (power-law forgetting + retroactive interference,
+ * floored by the Bahrick permastore). The returned `retained[i]` is the stock held at
+ * `times[i]`, `presented[i]` is cumulative idea-units ever shown.
  *
  * @param {object} m              modality params
- * @param {object} g              global params (beta, kappa, switch_ref, capacity, permastore)
+ * @param {object} g              global params (beta, kappa, switch_ref, interference_decay, permastore)
  * @param {number} hoursPerDay
  * @param {number} durationDays
  * @param {object} [age]          {kappa_mult, eta0_mult, b_mult}
- * @param {number} [nSteps=240]   resolution (front-loaded for early detail)
+ * @param {number} [nSteps=1000]  resolution (front-loaded for early detail). The
+ *   accumulation is a first-order quadrature, so quoted figures are converged at
+ *   n=1000 (kept-fractions change <1% vs n=8000). Centralise via parameters.json
+ *   `global.n_steps` so run/test/sweep agree. NOTE: cost is O(nSteps^2).
  * @returns {{times:number[], presented:number[], retained:number[], dailyEncoded:number}}
  */
-export function accumulate(m, g, hoursPerDay, durationDays, age = {}, nSteps = 240) {
+export function accumulate(m, g, hoursPerDay, durationDays, age = {}, nSteps = 1000) {
   const km = age.kappa_mult ?? 1, em = age.eta0_mult ?? 1, bm = age.b_mult ?? 1;
   const beta = val(g.beta);
   const b = val(m.b) * bm;
   const floor = val(m.permastore_floor);
-  const tConsol = val(g.permastore.t_consolidate_years) * 365;
   const enc = encodedFraction(val(m.eta0) * em, val(m.switch_rate_per_hr), val(g.kappa) * km, val(g.switch_ref_per_hr));
   const ideasPerDay = hoursPerDay * val(m.ideas_per_hour);
   const dailyEncoded = ideasPerDay * enc;
@@ -100,7 +114,7 @@ export function accumulate(m, g, hoursPerDay, durationDays, age = {}, nSteps = 2
   for (let i = 0; i < nSteps; i++) {
     let stock = 0;
     for (let j = 0; j < i; j++) {
-      stock += deposits[j] * retentionWithFloor(times[i] - times[j], b, beta, floor, tConsol, iotaLoad);
+      stock += deposits[j] * retentionWithFloor(times[i] - times[j], b, beta, floor, iotaLoad);
     }
     const dt = i === 0 ? times[0] : times[i] - times[i - 1];  // days this step represents
     deposits[i] = dailyEncoded * dt;

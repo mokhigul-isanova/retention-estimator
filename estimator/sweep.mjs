@@ -12,9 +12,11 @@ const params = JSON.parse(await readFile(new URL("./parameters.json", import.met
 const MK = ["short_video", "single_genre_video", "reading"];
 const DAYS = 365, HOURS = 1;
 const AGE = { kappa_mult: 1, eta0_mult: 1, b_mult: 1 };
+const N_POINT = val(params.global.n_steps);  // converged resolution for quoted point figures
+const N_SWEEP = 240;                          // coarser MC resolution: orderings are resolution-invariant, keeps 4000 draws fast (O(n^2))
 
-function kept(mPar, gPar) {
-  const a = accumulate(mPar, gPar, HOURS, DAYS, AGE, 60);
+function kept(mPar, gPar, n = N_SWEEP) {
+  const a = accumulate(mPar, gPar, HOURS, DAYS, AGE, n);
   const L = a.retained.length - 1;
   return { stock: a.retained[L], kept: a.retained[L] / a.presented[L] };
 }
@@ -32,7 +34,7 @@ const gAdv = {
 function mFav(s) { return { eta0:{value:pick(s.eta0,"hi")}, b:{value:pick(s.b,"lo")}, switch_rate_per_hr:{value:pick(s.switch_rate_per_hr,"lo")}, ideas_per_hour:{value:pick(s.ideas_per_hour,"hi")}, permastore_floor:{value:pick(s.permastore_floor,"hi")} }; }
 function mDis(s) { return { eta0:{value:pick(s.eta0,"lo")}, b:{value:pick(s.b,"hi")}, switch_rate_per_hr:{value:pick(s.switch_rate_per_hr,"hi")}, ideas_per_hour:{value:pick(s.ideas_per_hour,"lo")}, permastore_floor:{value:pick(s.permastore_floor,"lo")} }; }
 const advR = {};
-for (const k of MK) advR[k] = kept(k === "short_video" ? mFav(params.modalities[k]) : mDis(params.modalities[k]), gAdv);
+for (const k of MK) advR[k] = kept(k === "short_video" ? mFav(params.modalities[k]) : mDis(params.modalities[k]), gAdv, N_POINT);
 console.log(`=== Test 1: joint worst-case for "short video keeps the smallest fraction" (1yr, 1h/day) ===`);
 for (const k of MK) console.log(`  ${k.padEnd(20)} kept ${(advR[k].kept * 100).toFixed(1)}%`);
 console.log(worstBy(advR, "kept") === "short_video"
@@ -59,10 +61,24 @@ for (let d = 0; d < N; d++) {
   if (worstBy(r, "stock") === "short_video") worstStock++;
   if (r.reading.stock > r.single_genre_video.stock) readGtSingle++;
 }
-const P = (c) => `${(100 * c / N).toFixed(1)}%`;
+// Wilson 95% interval for a binomial proportion; rule-of-three bound at the 0/N or N/N edge.
+function ci95(c, n) {
+  const z = 1.96, p = c / n;
+  if (c === 0) return `[0.0, ${(100 * 3 / n).toFixed(2)}]`;
+  if (c === n) return `[${(100 * (1 - 3 / n)).toFixed(2)}, 100.0]`;
+  const d = 1 + z * z / n;
+  const centre = (p + z * z / (2 * n)) / d;
+  const half = z * Math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / d;
+  return `[${(100 * (centre - half)).toFixed(2)}, ${(100 * (centre + half)).toFixed(2)}]`;
+}
+const P = (c) => `${(100 * c / N).toFixed(1)}% (95% CI ${ci95(c, N)})`;
 const mean = (a) => a.reduce((s, v) => s + v, 0) / a.length;
-console.log(`=== Test 2: Monte-Carlo (${N} draws, 1yr @ 1h/day, adult) ===`);
+console.log(`=== Test 2: Monte-Carlo (${N} draws, 1yr @ 1h/day, adult; seed=12345) ===`);
+console.log("Independent uniform draws over each ranged parameter. CIs are binomial sampling");
+console.log("uncertainty at this seed; they do NOT capture prior-choice (range/shape) uncertainty.");
 console.log("kept% per modality (mean):", MK.map((k) => `${k.split("_")[0]}=${mean(acc[k]).toFixed(1)}%`).join("  "));
 console.log(`  P(short video keeps least fraction) = ${P(worstKept)}   <- hypothesis-relevant`);
 console.log(`  P(short video lowest stock)         = ${P(worstStock)}`);
 console.log(`  P(reading > single-genre, stock)    = ${P(readGtSingle)}   <- throughput-driven, expected non-robust`);
+console.log("\nNOTE: short video's switch-rate prior [40,130]/hr does not overlap the others' (<=12/hr),");
+console.log("so P(short keeps least) is structurally near-1 by construction (see boundary.mjs for where it breaks).");

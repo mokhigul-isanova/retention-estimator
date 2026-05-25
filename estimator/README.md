@@ -5,7 +5,8 @@ with over time**, for three modalities — short-form video, single-genre (norma
 video, and reading — grounded in the forgetting-curve, encoding, and interference
 literature.
 
-Decoupled from the legacy p5/Chart.js engine (see `../AUDIT_REPORT.md`).
+Decoupled from the legacy p5/Chart.js engine: one shared formula for all modalities,
+no per-modality code paths, every constant sourced in `parameters.json`.
 
 ## Estimand & basis
 
@@ -34,8 +35,10 @@ makes two honest things happen:
 ## What the literature established (and the corrections it forced)
 
 1. **"95% video vs 10% reading" is a debunked myth** (Treichler / Dale's Cone). Not used.
-2. **Modality is ~neutral** (video ≈ reading for matched content; MIT MITILI 81.3% vs
-   82.5%, n.s.). Reading and single-genre video are modelled as roughly equal.
+2. **Modality is ~neutral** (video ≈ reading for matched content; e.g. MIT MITILI reported
+   near-identical scores — the exact percentages were not independently verified and are not
+   used as a calibration target; Mayer 2009). Reading and single-genre video are modelled as
+   roughly equal.
 3. **Short-video harm = fragmentation / rapid switching**, calibrated to a direct experiment:
    **Wei et al. (2026, *npj Science of Learning*, N=57)** — continuous 10-min video vs seven
    short clips of the *same content/duration* → **66% vs 43%** recall (~35% loss from
@@ -48,13 +51,14 @@ makes two honest things happen:
 
 | Horizon | short video | single-genre | reading |
 |---|---|---|---|
-| 1 month | 9.6% kept | 42.7% | 46.7% |
-| 1 year  | **1.9%** | 35.4% | 41.5% |
-| 5 years | **0.6%** | 22.1% | 31.8% |
+| 1 month | 9.5% kept | 42.7% | 46.7% |
+| 1 year  | **2.0%** | 35.4% | 41.4% |
+| 5 years | **0.7%** | 22.1% | 31.7% |
 
-Heavier use is worse (short video 1 yr: 3.4% → 1.9% → 1.1% → 0.8% kept from 0.5→3 h/day).
-Children worse (1 yr @ 2 h/day short video: adult 1.1% → teen 0.9% → child 0.7%) — but the
-age effect is a **labelled prior** (no study directly measures it); read it as a conditional.
+(Figures at the converged resolution `n_steps = 1000`; see `parameters.json`.) Heavier use is
+worse (short video 1 yr: 3.4% → 2.0% → 1.2% → 0.9% kept from 0.5→3 h/day). Children worse
+(1 yr @ 2 h/day short video: adult 1.2% → teen 1.0% → child 0.8%) — but the age effect is a
+**labelled prior** (no study directly measures it); read it as a conditional.
 
 ## Robustness (`node estimator/sweep.mjs`, 1 yr @ 1 h/day, 4000 draws)
 
@@ -62,18 +66,25 @@ age effect is a **labelled prior** (no study directly measures it); read it as a
 > *magnitudes* of the assumptions, **not** evidence the assumptions are true. This estimator
 > encodes the hypothesis as parameters; it does not test it.
 
-| Claim | Ordering stable in |
+| Claim | Ordering stable in (95% CI) |
 |---|---|
-| **short video keeps the smallest fraction** | **100%** — but structurally near-inevitable: short video's switch-rate prior (40–130/hr) doesn't overlap the others' (≤12/hr) |
-| short video has the lowest retained stock | 94% — despite its highest modelled throughput (conservative direction) |
-| reading > single-genre (stock) | 81% — throughput-driven, **not** claimed |
+| **short video keeps the smallest fraction** | **100%** [99.9–100] — but structurally near-inevitable: short video's switch-rate prior (40–130/hr) doesn't overlap the others' (≤12/hr) |
+| short video has the lowest retained stock | 94% [93–95] — despite its highest modelled throughput (conservative direction) |
+| reading > single-genre (stock) | 81% [80–82] — throughput-driven, **not** claimed |
+
+CIs are binomial sampling uncertainty at the fixed seed; they do **not** capture prior-choice
+(range/shape) uncertainty. The 100% is *by construction* (disjoint switch-rate supports), not a
+discovery — `node estimator/boundary.mjs` reports the switch-rate contrast and κ at which the
+ordering actually breaks, and `node estimator/sensitivity.mjs` gives Sobol variance attribution.
 
 ## Run
 
 ```bash
 npm run dev                      # serves the repo; open http://localhost:3000/
 node estimator/run.mjs           # accumulation table (durations, hours, age)
-node estimator/sweep.mjs         # joint worst-case + Monte-Carlo robustness
+node estimator/sweep.mjs         # joint worst-case + Monte-Carlo robustness (with 95% CIs)
+node estimator/boundary.mjs      # where does the ordering BREAK? (overlapping switch ranges)
+node estimator/sensitivity.mjs   # Sobol first-order/total variance attribution
 ```
 
 The app animates the habit: press ▶ to watch each tank fill with **retained** idea-units

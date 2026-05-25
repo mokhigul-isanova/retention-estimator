@@ -14,7 +14,7 @@ const fmt = (n) => (n >= 1000 ? (n / 1000).toFixed(1) + "k" : Math.round(n).toSt
 console.log("ESTIMAND:", params._meta.estimand.slice(0, 120) + "…\n");
 
 function row(key, hours, days, age) {
-  const a = accumulate(params.modalities[key], g, hours, days, age);
+  const a = accumulate(params.modalities[key], g, hours, days, age, val(g.n_steps));
   const L = a.retained.length - 1;
   return { stock: a.retained[L], pres: a.presented[L], kept: 100 * a.retained[L] / a.presented[L] };
 }

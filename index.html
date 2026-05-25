@@ -117,9 +117,13 @@
     </section>
 
     <section class="panel full">
-      <h2>How much of the gap is the (unmeasured) interference prior?</h2>
+      <h2>How much of the gap is the (unmeasured) priors?</h2>
       <table id="sens"></table>
-      <div class="note">The right column sets <code>interference_decay = 0</code>, removing the retroactive-interference term — a swept <b>prior</b>, not a measured value — and leaving only the literature-anchored encoding penalty (Wei 2026) plus power-law forgetting. The difference between the columns is how much of short video's long-horizon collapse is driven by the <i>prior</i> rather than by the <i>measured</i> effect. Treat the full-model long-horizon numbers accordingly.</div>
+      <div class="note">The long-horizon result rests on <b>two</b> unmeasured priors, shown separately here.
+        <b>Interference prior OFF</b> sets <code>interference_decay = 0</code> (removes retroactive interference);
+        <b>permastore-floor prior OFF</b> sets each modality's <code>permastore_floor = 0</code> (removes the indefinite residue);
+        <b>both OFF</b> leaves only the literature-anchored encoding penalty (Wei 2026) plus power-law forgetting.
+        The 5-year short-video figure is propped up by the floor prior <i>and</i> driven down by the interference prior — the measured (Wei) effect governs mainly the <i>immediate</i> penalty. Treat the full-model long-horizon numbers as prior-dependent on both counts.</div>
     </section>
 
     <section class="panel full">

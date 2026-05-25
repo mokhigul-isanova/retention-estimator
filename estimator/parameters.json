@@ -36,6 +36,11 @@
       "status": "prior",
       "source": "Normalisation only (~one switch/minute = 1 unit). Varying it is equivalent to varying kappa."
     },
+    "n_steps": {
+      "value": 1000,
+      "status": "derived",
+      "source": "Numerical resolution of the cohort-accumulation integral (front-loaded grid times[i]=duration*(i/(n-1))^1.4, first-order quadrature, cost O(n^2)). Converged: end-of-habit kept-fractions change <1% from n=1000 to n=8000 (short video the worst-converged series). Used by run.mjs, test.mjs, and sweep.mjs Test-1 so all quoted point figures agree. The Monte-Carlo sweep loop and the interactive animation may use a coarser resolution for speed; orderings are resolution-invariant."
+    },
     "interference_decay": {
       "value": 0.01,
       "range": [0.005, 0.02],
@@ -44,11 +49,11 @@
       "source": "Retroactive-interference rate: ongoing daily intake erodes older traces, with load = switch_rate * hours_per_day / switch_ref. This (a) keeps high-volume short video from 'volume-compensating' its way to a high stock, and (b) makes heavier daily use lower the kept fraction (Underwood 1957 retroactive interference; Uncapher & Wagner 2018 heavy-multitasker memory deficits). Direction grounded; magnitude is a PRIOR, swept. Replaces the earlier absolute capacity cap, which artefactually compressed modality differences."
     },
     "permastore": {
-      "_note": "Bahrick (1984): a stable residue ('permastore') survives indefinitely after ~4 years of consolidation. Per-modality floor is in each modality block (permastore_floor).",
+      "_note": "Bahrick (1984): a stable residue ('permastore') survives indefinitely after ~4 years of consolidation. Per-modality floor is in each modality block (permastore_floor). The floor is now applied as a FLAT asymptote (max(decay, floor)) so each cohort's retention is monotone non-increasing toward the floor. An earlier smoothstep ramp over t_consolidate_years let an interference-killed trace 'recover' (non-monotone); t_consolidate_years is retained below as the documented consolidation horizon but no longer modulates the curve.",
       "t_consolidate_years": {
         "value": 4,
         "status": "empirical",
-        "source": "Bahrick (1984) J. Exp. Psychol. General -- permastore plateau onset ~4 years."
+        "source": "Bahrick (1984) J. Exp. Psychol. General -- permastore plateau onset ~4 years. Documentary/provenance value; the monotone floor no longer ramps over this horizon (kept to record the empirical basis for the permastore concept)."
       }
     }
   },
