@@ -10,6 +10,7 @@ AUDIT_REPORT_ESTIMATOR.md
 AUDIT_REPORT_REVIEW_2026-05-24.md
 AUDIT_SCIENTIFIC_PUBLICATION_2026-05-24.md
 
+
 # Legacy "Neuro Tank Simulator": illustrative/unvalidated, ~10x the live line count.
 # Not deployed; the live app degrades gracefully if the legacy link is absent.
 legacy/
