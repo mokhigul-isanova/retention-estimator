@@ -4,15 +4,6 @@
 > leaves you with over time** — for short-form video, single-genre (normal-length) video,
 > and reading — across durations of 1 month to 5 years and 0.5–3 hours/day.
 
-This project replaces an earlier "Neuro Tank Simulator." That earlier app was found,
-on audit, to be calibrated to a predetermined conclusion, to compare its scenarios
-through structurally different (unfair) code paths, and to contain correctness bugs and
-a prompt-injection block in its README. See the local audit reports (kept local — see
-[Audits](#audits)) for the full findings. The legacy app is preserved, unmodified, under
-[`legacy/`](legacy/) (entry point [`legacy/index.legacy.html`](legacy/index.legacy.html)) and
-is clearly labelled **illustrative / unvalidated**. The current app is the estimator described
-here.
-
 ---
 
 ## What it estimates
@@ -30,7 +21,7 @@ f_interference = 1 / (1 + kappa * switch_rate / switch_ref)
 dailyEncoded   = hours_per_day * ideas_per_hour * clamp(eta0 * f_interference, 0, 1)
 iotaLoad       = interference_decay * switch_rate * hours_per_day / switch_ref
 cohort_retention(age) = max( (1+beta*age)^(-b/beta) * exp(-iotaLoad*age),
-                             floor * smoothstep(age / t_consolidate) )   # Bahrick permastore
+                             floor )   # flat Bahrick permastore (asymptotic, monotone)
 retained_stock(t) = sum_over_days  dailyEncoded*dt * cohort_retention(t - day)
 ```
 
@@ -59,7 +50,7 @@ is to the *magnitudes* of the assumptions, **not** evidence the assumptions are 
 | "especially harmful for children" | — | an unmeasured **prior** (see below), not a finding — report only as a conditional |
 
 Kept fraction (adult, 1 h/day): short video **9.5% → 2.0% → 0.7%** (1 mo / 1 yr / 5 yr) vs
-reading 46.7% → 41.4% → 31.7% (converged resolution `n_steps = 1000`). Heavier use is worse;
+reading 46.6% → 41.4% → 31.7% (converged resolution `n_steps = 1000`). Heavier use is worse;
 children worse still *if* the (unmeasured) age prior holds. The 6-month-and-beyond collapse is
 driven mostly by the `interference_decay` *and* `permastore_floor` priors, not by the measured
 (Wei 2026) effect — the app's sensitivity panel and `estimator/sensitivity.mjs` quantify how much.
@@ -96,7 +87,6 @@ npm run dev        # serves on http://localhost:3000
   the faint outline tracks **consumed** (a ↑ means consumption ran off the top — you saw far
   more than you kept). Controls: play/pause, reset, **duration**, **daily use**, **age
   group**, speed, interference `κ` slider, and a 5–95% uncertainty band.
-- **Legacy app (illustrative only):** <http://localhost:3000/legacy/index.legacy.html>
 
 > The page `fetch()`es `parameters.json`, so it must be served over HTTP, not `file://`.
 
@@ -123,10 +113,7 @@ estimator/
   sensitivity.mjs          ← CLI: Sobol first-order / total-order variance attribution
   test.mjs                 ← regression test: re-derives the headline numbers (npm test)
   view.mjs                 ← animation engine (Chart.js + canvas tanks)
-  README.md                ← estimator details, calibration, caveats
-legacy/                    ← preserved legacy "Neuro Tank Simulator" (unvalidated, kept local):
-  index.legacy.html        ← legacy entry point
-  src/, styles/, data/     ← legacy engine/UI. Self-contained; safe to delete if unneeded.
+  README.md                ← estimator details, calibration, caveats.
 ```
 
 ## Audits
