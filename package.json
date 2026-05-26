@@ -19,7 +19,6 @@
     "chartjs"
   ],
   "author": "",
-  "license": "MIT",
   "devDependencies": {
     "live-server": "^1.2.2"
   },
