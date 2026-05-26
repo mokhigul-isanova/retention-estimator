@@ -13,7 +13,7 @@
  *   f_interference = 1 / (1 + kappa * switch_rate_per_hr / switch_ref_per_hr)
  *   dailyEncoded   = hours_per_day * ideas_per_hour * clamp(eta0*f_interference, 0, 1)
  *   iotaLoad       = interference_decay * switch_rate_per_hr * hours_per_day / switch_ref_per_hr
- *   cohort(age)    = max( (1+beta*age)^(-b/beta) * exp(-iotaLoad*age), floor*smoothstep(age/t_consol) )
+ *   cohort(age)    = max( (1+beta*age)^(-b/beta) * exp(-iotaLoad*age), floor )   // flat asymptotic permastore (monotone)
  *
  * Sources for each constant live in parameters.json (with empirical/derived/
  * prior status). This file contains NO magic numbers.

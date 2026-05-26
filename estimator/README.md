@@ -22,7 +22,7 @@ f_interference = 1 / (1 + kappa * switch_rate / switch_ref)        # encoding lo
 dailyEncoded   = hours_per_day * ideas_per_hour * clamp(eta0 * f_interference, 0, 1)
 iotaLoad       = interference_decay * switch_rate * hours_per_day / switch_ref
 cohort_retention(age) = max( (1+beta*age)^(-b/beta) * exp(-iotaLoad*age),   # power-law + retroactive interference
-                             floor * smoothstep(age / t_consolidate) )      # Bahrick permastore
+                             floor )                                        # flat Bahrick permastore (monotone)
 retained_stock(t) = sum_over_days  dailyEncoded*dt * cohort_retention(t - day)
 ```
 
@@ -51,7 +51,7 @@ makes two honest things happen:
 
 | Horizon | short video | single-genre | reading |
 |---|---|---|---|
-| 1 month | 9.5% kept | 42.7% | 46.7% |
+| 1 month | 9.5% kept | 42.7% | 46.6% |
 | 1 year  | **2.0%** | 35.4% | 41.4% |
 | 5 years | **0.7%** | 22.1% | 31.7% |
 
@@ -77,14 +77,23 @@ CIs are binomial sampling uncertainty at the fixed seed; they do **not** capture
 discovery — `node estimator/boundary.mjs` reports the switch-rate contrast and κ at which the
 ordering actually breaks, and `node estimator/sensitivity.mjs` gives Sobol variance attribution.
 
+The **shape** half of that caveat is probed by `node estimator/priorshape.mjs`: re-running the
+same draws under triangular and truncated-normal priors (peaked at each range's midpoint) leaves
+the ordering claims intact, and the uniform prior turns out to be the **most conservative** choice
+(e.g. P(short lowest stock) 94% → 99%, P(reading > single-genre) 81% → 90% as the priors peak).
+Numerical convergence of the quoted figures is checked by `node estimator/convergence.mjs`.
+
 ## Run
 
 ```bash
 npm run dev                      # serves the repo; open http://localhost:3000/
+npm test                         # regression: re-derives the README headline numbers
 node estimator/run.mjs           # accumulation table (durations, hours, age)
 node estimator/sweep.mjs         # joint worst-case + Monte-Carlo robustness (with 95% CIs)
 node estimator/boundary.mjs      # where does the ordering BREAK? (overlapping switch ranges)
 node estimator/sensitivity.mjs   # Sobol first-order/total variance attribution
+node estimator/convergence.mjs   # numerical convergence: canonical n=1000 vs n=8000 (mixed rel/abs tol)
+node estimator/priorshape.mjs    # robustness to prior SHAPE: uniform vs triangular vs truncated-normal
 ```
 
 The app animates the habit: press ▶ to watch each tank fill with **retained** idea-units

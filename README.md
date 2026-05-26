@@ -97,6 +97,9 @@ node estimator/run.mjs          # accumulation table across durations, hours/day
 node estimator/sweep.mjs        # joint worst-case + Monte-Carlo robustness (with 95% CIs)
 node estimator/boundary.mjs     # where the ordering BREAKS once switch-rate ranges overlap
 node estimator/sensitivity.mjs  # Sobol first-order / total-order variance attribution
+node estimator/convergence.mjs  # numerical-convergence check (n=1000 vs n=8000; npm run convergence)
+node estimator/priorshape.mjs   # robustness to prior SHAPE: uniform vs triangular vs truncated-normal
+npm test                        # regression: re-derives the README headline numbers from parameters.json
 ```
 
 ---
@@ -105,12 +108,16 @@ node estimator/sensitivity.mjs  # Sobol first-order / total-order variance attri
 
 ```
 index.html                 ← the estimator app (animated; loads estimator/view.mjs)
+vendor/chart.umd.min.js    ← Chart.js 4.4.3, vendored locally (no CDN; offline/archival)
+LICENSE, CITATION.cff      ← MIT licence + machine-readable citation metadata
 estimator/
   parameters.json          ← sourced parameter ledger (empirical / derived / prior)
   model.mjs                ← pure retention model (no magic numbers)
   run.mjs, sweep.mjs       ← CLI: point estimate + robustness (with 95% CIs)
   boundary.mjs             ← CLI: where the ordering breaks once switch ranges overlap
   sensitivity.mjs          ← CLI: Sobol first-order / total-order variance attribution
+  convergence.mjs          ← CLI: numerical-convergence check (n=1000 vs n=8000)
+  priorshape.mjs           ← CLI: robustness to prior shape (uniform/triangular/truncnormal)
   test.mjs                 ← regression test: re-derives the headline numbers (npm test)
   view.mjs                 ← animation engine (Chart.js + canvas tanks)
   README.md                ← estimator details, calibration, caveats.

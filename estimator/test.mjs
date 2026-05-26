@@ -24,7 +24,7 @@ const keptPct = (key, hours, days) => {
 // Expected values are the figures quoted in README.md / estimator/README.md
 // (adult, 1 h/day). Tolerance covers 1-decimal rounding.
 const EXPECT = {
-  30:   { short_video: 9.5, single_genre_video: 42.7, reading: 46.7 },
+  30:   { short_video: 9.5, single_genre_video: 42.7, reading: 46.6 },
   365:  { short_video: 2.0, single_genre_video: 35.4, reading: 41.4 },
   1825: { short_video: 0.7, single_genre_video: 22.1, reading: 31.7 },
 };

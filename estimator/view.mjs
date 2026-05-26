@@ -11,7 +11,9 @@
  */
 import { accumulate, val } from "./model.mjs";
 
-const COLORS = { short_video: "#f87171", single_genre_video: "#60a5fa", reading: "#4ade80" };
+// Colour-blind-safe palette (Okabe & Ito 2008) — must stay in sync with the CSS vars
+// --short / --single / --reading in index.html.
+const COLORS = { short_video: "#e8590c", single_genre_video: "#56b4e9", reading: "#009e73" };
 const ORDER = ["short_video", "single_genre_video", "reading"];
 const N = 160;                                   // display resolution
 const SPEED = { slow: 22, normal: 11, fast: 4.5 }; // seconds to sweep the whole habit
@@ -25,6 +27,11 @@ let TIMES = [], SCALE = 1, CHART_MAX = 1, BANDS = null;
 let drops = [], maxIPH = 1;            // raindrop particles + busiest ideas/hr (for spawn scaling)
 const spawnAcc = [0, 0, 0];
 const sim = { running: false, pos: 0, k: 0, lastTs: 0, done: false };
+// Honour the OS "reduce motion" preference: render the final, fully-run state statically
+// instead of auto-animating. The animation is decorative — every value it shows is also in
+// the chart, the tanks, and the text readouts — so nothing is lost for these users.
+const REDUCED = typeof window !== "undefined" && window.matchMedia
+  && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 // ── helpers ─────────────────────────────────────────────────────────────────
 const el = (id) => document.getElementById(id);
@@ -370,8 +377,8 @@ function loop(ts) {
     if (sim.pos >= 1) { sim.pos = 1; sim.done = true; sim.running = false; el("play").textContent = "▶ Replay"; }
     const nk = Math.min(N - 1, Math.floor(sim.pos * (N - 1)));
     if (nk !== sim.k) { sim.k = nk; revealChart(sim.k); updateLive(); }
-  } else {
-    sim.pos += dt * 0.05;   // gentle idle wave motion
+  } else if (!REDUCED) {
+    sim.pos += dt * 0.05;   // gentle idle wave motion (suppressed under reduced-motion)
   }
   updateDrops(dt);
   drawTanks();
@@ -384,6 +391,15 @@ function reset() {
   drops = []; spawnAcc.fill(0);
   el("play").textContent = "▶ Play";
   revealChart(0); updateLive();
+}
+// Jump straight to the fully-run end state without animating (reduced-motion path).
+// CRITICAL: revealChart()/drawTanks() only render up to sim.k, so sim.k MUST be the last
+// frame here — otherwise the chart and tanks would render empty for reduced-motion users.
+function revealFull() {
+  sim.running = false; sim.done = true; sim.pos = 1; sim.k = N - 1;
+  drops = []; spawnAcc.fill(0);
+  el("play").textContent = "▶ Replay";
+  revealChart(sim.k); updateLive();
 }
 function playPause() {
   if (sim.done) { reset(); }
@@ -418,6 +434,7 @@ async function boot() {
   buildSensitivity();
   buildLedger();
   reset();
+  if (REDUCED) revealFull();   // reduced-motion: show the finished state, don't auto-animate
   setCaption();
   setAgeCaveat();
 

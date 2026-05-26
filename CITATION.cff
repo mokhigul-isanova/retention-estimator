@@ -1,0 +1,78 @@
+# Citation File Format — https://citation-file-format.github.io/
+# Validate with: cffconvert --validate   (pip install cffconvert)
+cff-version: 1.2.0
+title: "Retention Estimator: a literature-grounded, transparency-first model of knowledge retention from daily media habits"
+message: "If you use this software or its method, please cite it as below."
+type: software
+authors:
+  - given-names: Mohigul
+    family-names: Isanova
+    # orcid: "https://orcid.org/0000-0000-0000-0000"   # TODO: add your ORCID
+    # affiliation: "TODO: your university / department"
+version: "2.0.0"
+date-released: "2026-05-26"
+license: MIT
+repository-code: "https://github.com/REPLACE-ME/retention-estimator"   # TODO: set repository URL
+keywords:
+  - memory
+  - forgetting-curve
+  - retention
+  - short-form-video
+  - interference
+  - fragmentation
+  - sensitivity-analysis
+  - reproducibility
+  - model-transparency
+abstract: >-
+  An interactive, fully reproducible estimator of how much knowledge a daily
+  media habit (short-form video, single-genre video, or reading) leaves a
+  learner with over time. A single shared retention formula is applied to all
+  modalities, which differ only through sourced parameters tagged empirical,
+  derived, or prior. The tool deliberately separates "what the evidence
+  supports" from "what the author assumed": it reports global (Sobol)
+  sensitivity, a structural-vs-empirical boundary analysis showing where its
+  headline ordering breaks, and a seeded golden-value test suite. The
+  interference coefficient is calibrated to Wei et al. (2026); all other priors
+  are swept. The contribution is the transparency/auditing methodology, with
+  media-retention as the case study — the tool encodes the hypothesis, it does
+  not test it.
+references:
+  - type: article
+    title: "Short-form video fragmentation impairs memory"
+    authors:
+      - family-names: Wei
+      - family-names: Liu
+      - family-names: Wang
+      - family-names: Li
+      - family-names: Dong
+    journal: "npj Science of Learning"
+    year: 2026
+    doi: "10.1038/s41539-025-00399-y"
+    notes: "Calibration anchor for the interference coefficient kappa (N=57; 66% vs 43% recall). VERIFY citation details before submission."
+  - type: article
+    title: "The replication and stability of the Ebbinghaus forgetting curve"
+    authors:
+      - family-names: Murre
+      - family-names: Dros
+    journal: "PLoS ONE"
+    volume: "10"
+    issue: "7"
+    year: 2015
+    doi: "10.1371/journal.pone.0120644"
+    notes: "Power-law time-scale beta and decay exponents."
+  - type: article
+    title: "Semantic memory content in permastore: fifty years of memory for Spanish learned in school"
+    authors:
+      - family-names: Bahrick
+    journal: "Journal of Experimental Psychology: General"
+    year: 1984
+    notes: "Permastore floor (~32% deep material; ~4-year plateau)."
+  - type: article
+    title: "How many words do we read per minute? A review and meta-analysis of reading rate"
+    authors:
+      - family-names: Brysbaert
+    journal: "Journal of Memory and Language"
+    volume: "109"
+    year: 2019
+    doi: "10.1016/j.jml.2019.104047"
+    notes: "238 wpm non-fiction reading rate (reading throughput)."

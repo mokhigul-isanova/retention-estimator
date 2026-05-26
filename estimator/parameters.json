@@ -2,7 +2,7 @@
   "_meta": {
     "estimand": "retained_stock(t) = idea-units from a DAILY HABIT (h hours/day of a modality) still retrievable after the habit has run for a chosen duration. Each day's intake is a cohort that decays by a power-law forgetting curve PLUS retroactive interference proportional to the habit's daily switching load, floored by a Bahrick permastore. Reported alongside the 'kept fraction' = retained / presented.",
     "basis": "a daily habit: choose hours/day (0.5-3) and total duration (1mo / 6mo / 1yr / 5yr); compare modalities on retained idea-units (stock) over time, and on retained fraction of everything presented.",
-    "formula": "f_interference = 1/(1 + kappa*switch_rate/switch_ref); dailyEncoded = hours_per_day * ideas_per_hour * clamp(eta0*f_interference,0,1); iotaLoad = interference_decay * switch_rate * hours_per_day / switch_ref; cohort_retention(age) = max( (1+beta*age)^(-b/beta) * exp(-iotaLoad*age), floor*smoothstep(age/t_consolidate) ); retained_stock(t) = sum_over_days dailyEncoded*dt * cohort_retention(t-day).",
+    "formula": "f_interference = 1/(1 + kappa*switch_rate/switch_ref); dailyEncoded = hours_per_day * ideas_per_hour * clamp(eta0*f_interference,0,1); iotaLoad = interference_decay * switch_rate * hours_per_day / switch_ref; cohort_retention(age) = max( (1+beta*age)^(-b/beta) * exp(-iotaLoad*age), floor ); retained_stock(t) = sum_over_days dailyEncoded*dt * cohort_retention(t-day). NOTE: the permastore floor is applied as a FLAT asymptote max(decay, floor) so each cohort is monotone non-increasing; the earlier smoothstep ramp over t_consolidate was removed (it let interference-killed traces recover). t_consolidate_years is retained below only as documentary provenance and does NOT modulate the curve.",
     "status_legend": {
       "empirical": "value (or its direction/magnitude) is supported by a peer-reviewed source",
       "derived": "computed from empirical inputs via a stated arithmetic step",
@@ -39,7 +39,7 @@
     "n_steps": {
       "value": 1000,
       "status": "derived",
-      "source": "Numerical resolution of the cohort-accumulation integral (front-loaded grid times[i]=duration*(i/(n-1))^1.4, first-order quadrature, cost O(n^2)). Converged: end-of-habit kept-fractions change <1% from n=1000 to n=8000 (short video the worst-converged series). Used by run.mjs, test.mjs, and sweep.mjs Test-1 so all quoted point figures agree. The Monte-Carlo sweep loop and the interactive animation may use a coarser resolution for speed; orderings are resolution-invariant."
+      "source": "Numerical resolution of the cohort-accumulation integral (front-loaded grid times[i]=duration*(i/(n-1))^1.4, first-order quadrature, cost O(n^2)). Convergence is checked by estimator/convergence.mjs: from n=1000 to n=8000 the quoted kept-fractions move <1% RELATIVE at the 1-year headline horizon (worst case short video ~0.5%); at 5 years the near-zero short-video value (~0.65%) moves ~1.5% relative but only ~0.01 percentage points ABSOLUTE, so the quoted 1-decimal figures (e.g. 0.7%) are stable. Convergence criterion: relative <1% OR absolute <0.05 percentage points. Used by run.mjs, test.mjs, and sweep.mjs Test-1 so all quoted point figures agree. The Monte-Carlo sweep loop and the interactive animation may use a coarser resolution for speed; orderings are resolution-invariant at every n tested (250-8000)."
     },
     "interference_decay": {
       "value": 0.01,

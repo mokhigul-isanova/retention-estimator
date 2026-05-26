@@ -19,7 +19,7 @@
  * estimator or the model is wrong.
  */
 import { readFile } from "node:fs/promises";
-import { accumulate, val } from "./model.mjs";
+import { accumulate } from "./model.mjs";
 
 const params = JSON.parse(await readFile(new URL("./parameters.json", import.meta.url), "utf8"));
 const G = params.global, S = params.modalities.short_video;

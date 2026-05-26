@@ -6,14 +6,20 @@
   <meta name="description"
     content="Retention Estimator — literature-grounded estimate of how much knowledge a daily habit of short-form video, single-genre video, or reading leaves you with over time." />
   <title>Retention Estimator</title>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <!-- Chart.js vendored locally (pinned 4.4.3) for offline/archival reproducibility; no CDN dependency. -->
+  <script src="./vendor/chart.umd.min.js"></script>
   <style>
     :root{
       --bg:#0f172a; --panel:#15213b; --panel2:#1e293b; --wall:#334155;
       --text:#f1f5f9; --muted:#94a3b8; --faint:#64748b;
-      --short:#f87171; --single:#60a5fa; --reading:#4ade80; --accent:#818cf8;
+      /* Colour-blind-safe categorical palette (Okabe & Ito 2008): vermillion / sky-blue /
+         bluish-green are distinguishable under deuteranopia & protanopia, unlike red+green. */
+      --short:#e8590c; --single:#56b4e9; --reading:#009e73; --accent:#818cf8;
     }
     *{box-sizing:border-box}
+    /* Respect users who ask for less motion: kill UI transitions; the animation engine
+       additionally renders the final state statically (see view.mjs REDUCED handling). */
+    @media (prefers-reduced-motion: reduce){ *{transition:none !important; animation:none !important} }
     body{margin:0;font-family:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
       background:var(--bg);color:var(--text);line-height:1.45}
     header{padding:16px 24px;border-bottom:1px solid var(--wall);display:flex;
@@ -96,15 +102,17 @@
         </div>
       </div>
       <div class="progress"><div id="progressBar"></div></div>
-      <canvas id="tanksCanvas"></canvas>
+      <canvas id="tanksCanvas" role="img"
+        aria-label="Three tanks (short-form video, single-genre video, reading) filling with retained idea-units as the daily habit runs. The exact retained and kept-% values are listed as text immediately below."></canvas>
       <div class="caption" id="tankCaption">Heights share one scale (max retained). A ↑ over a tank means consumption ran off the top of the chart — you saw far more than you kept.</div>
-      <div class="live" id="live"></div>
+      <div class="live" id="live" aria-live="polite" aria-atomic="true"></div>
       <div class="note" id="ageCaveat" style="display:none;color:#facc15"></div>
     </section>
 
     <section class="panel">
       <h2>Retained knowledge (idea-units) as the habit runs</h2>
-      <div class="chartwrap"><canvas id="lineChart"></canvas></div>
+      <div class="chartwrap"><canvas id="lineChart" role="img"
+        aria-label="Line chart of retained idea-units over the duration of the habit, one line per modality. End-of-habit values are reported as text in the robustness panel."></canvas></div>
     </section>
 
     <section class="panel">

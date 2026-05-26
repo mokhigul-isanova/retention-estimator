@@ -33,7 +33,6 @@ console.log("=== (1) Are the parameter SUPPORTS disjoint? (disjoint => ordering 
 for (const f of ["switch_rate_per_hr", "b", "eta0"]) {
   const r = MK.map((k) => ({ k, lo: def(k)[f].range ? def(k)[f].range[0] : val(def(k)[f]), hi: def(k)[f].range ? def(k)[f].range[1] : val(def(k)[f]) }));
   const sv = r[0]; const othersMax = Math.max(r[1].hi, r[2].hi), othersMin = Math.min(r[1].lo, r[2].lo);
-  const disjoint = f === "switch_rate_per_hr" ? sv.lo > othersMax : sv.lo > othersMax; // short is "worse" = higher switch & higher b; lower eta0
   const note = f === "eta0"
     ? (sv.lo < Math.min(r[1].lo, r[2].lo) && sv.hi >= othersMin ? "OVERLAPS (by design)" : "check")
     : (sv.lo > othersMax ? "DISJOINT — short strictly worst on this axis by construction" : "overlaps");
